@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Timetable App</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            background: #f4f6f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .page-content {
+            flex: 1 0 auto;
+        }
+
+        /* Navbar */
+        .navbar {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .hero-banner {
+            background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
+            border-radius: 16px;
+            color: white;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+        }
+
+        .hero-banner img {
+            max-height: 120px;
+            border-radius: 12px;
+            background: white;
+            padding: 8px;
+        }
+
+        .nav-btns a {
+            margin-right: 8px;
+        }
+
+        .nav-btns a:last-child {
+            margin-right: 0;
+        }
+
+        /* Page container */
+        .main-container {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        /* Alerts */
+        .alert {
+            border-radius: 8px;
+        }
+
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .footer-bar {
+            background: #1f2937;
+            color: #f9fafb;
+            text-align: center;
+            padding: 10px 15px;
+            font-size: 0.95rem;
+            margin-top: auto;
+        }
+
+        .footer-bar a {
+            color: #f9fafb;
+            text-decoration: none;
+        }
+
+        .footer-bar a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive fix */
+        @media(max-width: 768px) {
+            .nav-btns {
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-dark bg-dark px-3 d-flex flex-wrap">
+
+    <span class="navbar-brand">
+        📅 Timetable System
+    </span>
+    <div class="nav-btns d-flex flex-wrap">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-sm">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+
+    </div>
+
+    <div class="nav-btns d-flex flex-wrap">
+        <a href="/timetable_view" class="btn btn-info btn-sm">
+            <i class="bi bi-table"></i> View
+        </a>
+
+        <a href="/subjects" class="btn btn-light btn-sm">
+            <i class="bi bi-book"></i> Subjects
+        </a>
+
+        <a href="/teachers" class="btn btn-light btn-sm">
+            <i class="bi bi-person"></i> Teachers
+        </a>
+
+        <a href="/rooms" class="btn btn-light btn-sm">
+            <i class="bi bi-building"></i> Rooms
+        </a>
+
+        <a href="/batches" class="btn btn-light btn-sm">
+            <i class="bi bi-people"></i> Batches
+        </a>
+
+        <a href="/timetable" class="btn btn-warning btn-sm">
+            <i class="bi bi-calendar-check"></i> Manage
+        </a>
+    </div>
+
+</nav>
+
+<div class="page-content">
+    <!-- FLASH MESSAGES -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container mt-3">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} shadow-sm">
+                {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- MAIN CONTENT -->
+    <div class="container mt-4">
+        <div class="hero-banner d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
+            <div>
+                <h3 class="mb-2">Smart timetable planning for colleges</h3>
+                <p class="mb-0">Create, manage, and review timetables with automated scheduling and conflict checks.</p>
+            </div>
+            <img src="{{ url_for('static', filename='Photos/logo.png') }}" alt="Timetable logo">
+        </div>
+        <div class="main-container">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+<div class="footer-bar">
+    <span>@ Developed with love by Prem Chand | <a href="https://prem381.github.io/Portfolio" target="_blank" rel="noopener noreferrer">https://prem381.github.io/Portfolio</a></span>
+</div>
+
+</body>
+</html>

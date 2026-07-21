@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h3 class="mb-4">📊 Weekly Timetable</h3>
+
+    <!-- ACTION BUTTONS -->
+    <div class="mb-3">
+        <a href="/auto_generate" class="btn btn-warning">⚡ Auto Generate</a>
+        <a href="/export_excel" class="btn btn-success">📥 Export Excel</a>
+        <a href="/export_pdf" class="btn btn-danger">📄 Export PDF</a>
+    </div>
+
+    <!-- BATCH FILTER -->
+    <form method="GET" class="mb-4">
+        <div class="row">
+            <div class="col-md-4">
+                <select name="batch_id" class="form-control">
+                    <option value="">All Batches</option>
+                    {% for batch in batches %}
+                        <option value="{{ batch.id }}"
+                            {% if selected_batch == batch.id|string %}selected{% endif %}>
+                            {{ batch.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <button class="btn btn-primary">Filter</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- TIMETABLE GRID -->
+    <div class="table-responsive">
+        <table class="table table-bordered text-center align-middle">
+
+            <thead class="table-dark">
+                <tr>
+                    <th>Slot / Day</th>
+                    {% for day in days %}
+                        <th>{{ day }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for slot in slots %}
+                <tr>
+
+                    <!-- SLOT -->
+                    <td class="fw-bold bg-light">
+                        {{ slot.slot_number }} <br>
+                        <small>{{ slot.start_time }} - {{ slot.end_time }}</small>
+                    </td>
+
+                    <!-- DAY CELLS -->
+                    {% for day in days %}
+                    <td class="drop-zone" data-day="{{ day }}" data-slot="{{ slot.id }}">
+
+                        {% for t in timetable %}
+                            {% if t.day == day and t.timeslot_id == slot.id %}
+
+                                <!-- SUBJECT BLOCK -->
+                                <div class="draggable p-2 rounded mb-1
+                                    {% if t.is_conflict %}bg-danger text-white{% else %}bg-info text-dark{% endif %}"
+                                    draggable="true"
+                                    data-id="{{ t.id }}">
+
+                                    <b>{{ t.subject.name }}</b><br>
+                                    <small>{{ t.teacher.name }}</small><br>
+                                    <small>{{ t.room.name }}</small><br>
+                                    <small class="text-muted">{{ t.batch.name }}</small>
+
+                                    {% if t.is_conflict %}
+                                        <div><small>⚠ Conflict</small></div>
+                                    {% endif %}
+
+                                </div>
+
+                            {% endif %}
+                        {% endfor %}
+
+                    </td>
+                    {% endfor %}
+
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+<!-- DRAG & DROP SCRIPT -->
+<script>
+let dragged = null;
+
+document.querySelectorAll(".draggable").forEach(el => {
+    el.addEventListener("dragstart", function () {
+        dragged = this;
+    });
+});
+
+document.querySelectorAll(".drop-zone").forEach(zone => {
+
+    zone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+    });
+
+    zone.addEventListener("drop", function (e) {
+        e.preventDefault();
+
+        if (!dragged) return;
+
+        this.appendChild(dragged);
+
+        let entryId = dragged.getAttribute("data-id");
+        let newDay = this.getAttribute("data-day");
+        let newSlot = this.getAttribute("data-slot");
+
+        // 🔥 API call
+        fetch("/update_timetable", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                id: entryId,
+                day: newDay,
+                slot: newSlot
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            console.log("Updated:", data);
+            location.reload(); // refresh to reflect conflicts
+        });
+    });
+
+});
+</script>
+
+{% endblock %}

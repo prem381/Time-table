@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h3 class="mb-4">👨‍🏫 Manage Teachers</h3>
+
+<!-- Add Teacher -->
+<form method="POST" action="/add_teacher" class="mb-4">
+    <div class="row">
+        <div class="col-md-4">
+            <input type="text" name="name" class="form-control" placeholder="Teacher Name" required>
+        </div>
+
+        <div class="col-md-4">
+            <input type="email" name="email" class="form-control" placeholder="Email" required>
+        </div>
+
+        <div class="col-md-4">
+            <button class="btn btn-primary w-100">Add Teacher</button>
+        </div>
+    </div>
+</form>
+
+<!-- Teacher List -->
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Subjects</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for teacher in teachers %}
+        <tr>
+            <td>{{ teacher.id }}</td>
+            <td>{{ teacher.name }}</td>
+            <td>{{ teacher.email }}</td>
+            <td>
+                {% for sub in teacher.subjects %}
+                    <span class="badge bg-info">{{ sub.name }}</span>
+                {% endfor %}
+            </td>
+            <td>
+                <a href="/delete_teacher/{{ teacher.id }}" class="btn btn-danger btn-sm">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<hr>
+
+<h5>Assign Subjects to Teacher</h5>
+
+<form method="POST" action="/assign_subject">
+    <div class="row">
+        <div class="col-md-5">
+            <select name="teacher_id" class="form-control">
+                {% for teacher in teachers %}
+                    <option value="{{ teacher.id }}">{{ teacher.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-5">
+            <select name="subject_id" class="form-control">
+                {% for subject in subjects %}
+                    <option value="{{ subject.id }}">{{ subject.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <button class="btn btn-success w-100">Assign</button>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+    <div class="col-md-6">
+        <select id="teacher_select" class="form-control">
+            {% for teacher in teachers %}
+                <option value="{{ teacher.id }}">{{ teacher.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-6">
+        <a id="download_btn" class="btn btn-primary w-100">Download Timetable</a>
+    </div>
+</div>
+
+<script>
+document.getElementById("download_btn").onclick = function() {
+    let id = document.getElementById("teacher_select").value;
+    window.location.href = "/export_teacher_pdf?teacher_id=" + id;
+};
+</script>
+
+</form>
+
+{% endblock %}

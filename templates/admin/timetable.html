@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>📅 Create Timetable</h3>
+
+    <div>
+        <!-- ✅ Download Full Timetable -->
+        <a href="{{ url_for('export_pdf') }}" class="btn btn-primary">
+            ⬇️ Download PDF
+        </a>
+    </div>
+</div>
+
+<!-- ✅ OPTIONAL: FILTER BY BATCH FOR PDF -->
+<form method="GET" action="/export_pdf" class="mb-3">
+    <div class="row">
+        <div class="col-md-4">
+            <select name="batch_id" class="form-control">
+                <option value="">-- Download By Batch (Optional) --</option>
+                {% for batch in batches %}
+                <option value="{{ batch.id }}">{{ batch.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <button class="btn btn-secondary">Download</button>
+        </div>
+    </div>
+</form>
+
+<form method="POST" action="/add_timetable" class="mb-4">
+
+    <div class="row mb-2">
+
+        <div class="col-md-2">
+            <label>Day</label>
+            <select name="day" class="form-control">
+                <option>Monday</option>
+                <option>Tuesday</option>
+                <option>Wednesday</option>
+                <option>Thursday</option>
+                <option>Friday</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label>Slot</label>
+            <select name="timeslot_id" class="form-control">
+                {% for slot in slots %}
+                <option value="{{ slot.id }}">
+                    {{ slot.slot_number }} ({{ slot.start_time }} - {{ slot.end_time }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label>Batch</label>
+            <select name="batch_id" class="form-control">
+                {% for batch in batches %}
+                <option value="{{ batch.id }}">{{ batch.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label>Subject</label>
+            <select name="subject_id" class="form-control">
+                {% for subject in subjects %}
+                <option value="{{ subject.id }}">{{ subject.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label>Teacher</label>
+            <select name="teacher_id" class="form-control">
+                {% for teacher in teachers %}
+                <option value="{{ teacher.id }}">{{ teacher.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label>Room</label>
+            <select name="room_id" class="form-control">
+                {% for room in rooms %}
+                <option value="{{ room.id }}">{{ room.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+    </div>
+
+    <button class="btn btn-success">Add Entry</button>
+    <a href="/adjust" class="btn btn-danger">🔄 Adjust Timetable</a>
+
+</form>
+
+<hr>
+
+<h4>📋 Current Timetable</h4>
+
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>Day</th>
+            <th>Slot</th>
+            <th>Batch</th>
+            <th>Subject</th>
+            <th>Teacher</th>
+            <th>Room</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for t in timetable %}
+        <tr>
+            <td>{{ t.day }}</td>
+            <td>{{ t.timeslot.slot_number }}</td>
+            <td>{{ t.batch.name }}</td>
+            <td>{{ t.subject.name }}</td>
+            <td>{{ t.teacher.name }}</td>
+            <td>{{ t.room.name }}</td>
+            <td>
+                <a href="/delete_timetable/{{ t.id }}" class="btn btn-danger btn-sm">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

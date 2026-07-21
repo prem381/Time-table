@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h3 class="mb-4">📘 Manage Subjects</h3>
+
+<!-- ADD SUBJECT -->
+<form method="POST" action="/add_subject" class="mb-4">
+
+    <div class="row mb-2">
+
+        <!-- NAME -->
+        <div class="col-md-3">
+            <input type="text" name="name" class="form-control" placeholder="Subject Name" required>
+        </div>
+
+        <!-- LECTURES -->
+        <div class="col-md-2">
+            <input type="number" name="lectures" class="form-control" placeholder="Lectures" required>
+        </div>
+
+        <!-- ROOM TYPE -->
+        <div class="col-md-3">
+            <select name="room_type" class="form-control" required>
+                <option value="">Room Type</option>
+                <option value="Classroom">Classroom</option>
+                <option value="Lab">Lab</option>
+                <option value="Studio">Studio</option>
+                <option value="PRT Room">PRT Room</option>
+            </select>
+        </div>
+
+        <!-- TEACHER -->
+        <div class="col-md-3">
+            <select name="teacher_id" class="form-control">
+                <option value="">Assign Teacher (Optional)</option>
+                {% for teacher in teachers %}
+                <option value="{{ teacher.id }}">{{ teacher.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- DOUBLE -->
+        <div class="col-md-1 d-flex align-items-center">
+            <input type="checkbox" name="is_double" title="Double Class">
+        </div>
+
+    </div>
+
+    <button class="btn btn-primary">Add Subject</button>
+
+</form>
+
+<!-- SUBJECT LIST -->
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Lectures</th>
+            <th>Room Type</th>
+            <th>Teacher</th>
+            <th>Double</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for subject in subjects %}
+        <tr>
+
+            <!-- INLINE EDIT FORM -->
+            <form method="POST" action="/edit_subject/{{ subject.id }}">
+
+                <td>{{ subject.id }}</td>
+
+                <!-- NAME -->
+                <td>
+                    <input type="text" name="name" value="{{ subject.name }}" class="form-control form-control-sm">
+                </td>
+
+                <!-- LECTURES -->
+                <td>
+                    <input type="number" name="lectures" value="{{ subject.total_lectures }}" class="form-control form-control-sm">
+                </td>
+
+                <!-- ROOM TYPE -->
+                <td>
+                    <select name="room_type" class="form-control form-control-sm">
+                        <option {% if subject.room_type == "Classroom" %}selected{% endif %}>Classroom</option>
+                        <option {% if subject.room_type == "Lab" %}selected{% endif %}>Lab</option>
+                        <option {% if subject.room_type == "Studio" %}selected{% endif %}>Studio</option>
+                        <option {% if subject.room_type == "PRT Room" %}selected{% endif %}>PRT Room</option>
+                    </select>
+                </td>
+
+                <!-- TEACHER -->
+                <td>
+                    <select name="teacher_id" class="form-control form-control-sm">
+                        <option value="">-- None --</option>
+                        {% for teacher in teachers %}
+                        <option value="{{ teacher.id }}"
+                            {% if subject.teacher_id == teacher.id %}selected{% endif %}>
+                            {{ teacher.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </td>
+
+                <!-- DOUBLE -->
+                <td class="text-center">
+                    <input type="checkbox" name="is_double"
+                        {% if subject.is_double %}checked{% endif %}>
+                </td>
+
+                <!-- ACTION -->
+                <td>
+                    <button class="btn btn-success btn-sm">Update</button>
+                    <a href="/delete_subject/{{ subject.id }}" class="btn btn-danger btn-sm">Delete</a>
+                </td>
+
+            </form>
+
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

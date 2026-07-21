@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h3 class="mb-4">🏫 Manage Rooms</h3>
+
+<!-- ADD ROOM FORM -->
+<form method="POST" action="/add_room" class="mb-4">
+
+    <div class="row mb-3">
+        <!-- Room Name -->
+        <div class="col-md-3">
+            <label class="form-label">Room Name</label>
+            <input type="text" name="name" class="form-control" placeholder="Room Name" required>
+        </div>
+
+        <!-- Room Type -->
+        <div class="col-md-3">
+            <label class="form-label">Room Type</label>
+            <select name="type" class="form-control" required>
+                <option value="">Select Type</option>
+                <option value="Classroom">Classroom</option>
+                <option value="Lab">Lab</option>
+                <option value="Studio">Studio</option>
+                <option value="PRT Room">PRT Room</option>
+            </select>
+        </div>
+
+        <!-- Capacity -->
+        <div class="col-md-3">
+            <label class="form-label">Capacity</label>
+            <input type="number" name="capacity" class="form-control" placeholder="Capacity" required>
+        </div>
+
+        <!-- Submit -->
+        <div class="col-md-3 d-flex align-items-end">
+            <button class="btn btn-primary w-100">Add Room</button>
+        </div>
+    </div>
+
+</form>
+
+<!-- ROOM LIST -->
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Capacity</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for room in rooms %}
+        <tr>
+
+            <!-- EDIT FORM (INLINE) -->
+            <form method="POST" action="/edit_room/{{ room.id }}">
+                
+                <td>{{ room.id }}</td>
+
+                <!-- NAME -->
+                <td>
+                    <input type="text" name="name" value="{{ room.name }}" class="form-control form-control-sm">
+                </td>
+
+                <!-- TYPE -->
+                <td>
+                    <select name="type" class="form-control form-control-sm">
+                        <option {% if room.type == "Classroom" %}selected{% endif %}>Classroom</option>
+                        <option {% if room.type == "Lab" %}selected{% endif %}>Lab</option>
+                        <option {% if room.type == "Studio" %}selected{% endif %}>Studio</option>
+                        <option {% if room.type == "PRT Room" %}selected{% endif %}>PRT Room</option>
+                    </select>
+                </td>
+
+                <!-- CAPACITY -->
+                <td>
+                    <input type="number" name="capacity" value="{{ room.capacity }}" class="form-control form-control-sm">
+                </td>
+
+                <!-- ACTION -->
+                <td>
+                    <button class="btn btn-success btn-sm">Update</button>
+                    <a href="/delete_room/{{ room.id }}" class="btn btn-danger btn-sm">Delete</a>
+                </td>
+
+            </form>
+
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

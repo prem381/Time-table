@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+    .dashboard-header h2 {
+        font-weight: 700;
+    }
+
+    .stats-card {
+        border-radius: 15px;
+        transition: 0.3s;
+        cursor: pointer;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stats-icon {
+        font-size: 30px;
+        opacity: 0.8;
+    }
+
+    .stats-number {
+        font-size: 28px;
+        font-weight: bold;
+    }
+
+    .action-card {
+        border-radius: 15px;
+        transition: 0.3s;
+    }
+
+    .action-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .action-btn {
+        border-radius: 10px;
+        font-weight: 500;
+    }
+
+    .section-card {
+        border-radius: 15px;
+    }
+</style>
+
+<div class="container mt-2">
+
+    <!-- HEADER -->
+    <div class="dashboard-header text-center mb-4">
+        <h2>📅 Timetable Dashboard</h2>
+        <p class="text-muted">Manage your academic schedule with ease</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-3">
+            <div class="card stats-card shadow-sm border-0 p-3 text-center bg-primary text-white">
+                <div class="stats-icon">📘</div>
+                <div class="stats-number">{{ subjects_count }}</div>
+                <small>Subjects</small>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card shadow-sm border-0 p-3 text-center bg-success text-white">
+                <div class="stats-icon">👨‍🏫</div>
+                <div class="stats-number">{{ teachers_count }}</div>
+                <small>Teachers</small>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card shadow-sm border-0 p-3 text-center bg-warning text-dark">
+                <div class="stats-icon">🏫</div>
+                <div class="stats-number">{{ rooms_count }}</div>
+                <small>Rooms</small>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card shadow-sm border-0 p-3 text-center bg-info text-white">
+                <div class="stats-icon">👥</div>
+                <div class="stats-number">{{ batches_count }}</div>
+                <small>Batches</small>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MANAGEMENT ACTIONS -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-3">
+            <div class="card action-card shadow-sm border-0 p-3 text-center">
+                <h6>📘 Subjects</h6>
+                <a href="/subjects" class="btn btn-primary w-100 action-btn mt-2">Manage</a>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card action-card shadow-sm border-0 p-3 text-center">
+                <h6>👨‍🏫 Teachers</h6>
+                <a href="/teachers" class="btn btn-success w-100 action-btn mt-2">Manage</a>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card action-card shadow-sm border-0 p-3 text-center">
+                <h6>🏫 Rooms</h6>
+                <a href="/rooms" class="btn btn-warning w-100 action-btn mt-2">Manage</a>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card action-card shadow-sm border-0 p-3 text-center">
+                <h6>👥 Batches</h6>
+                <a href="/batches" class="btn btn-info w-100 action-btn mt-2">Manage</a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TIMETABLE ACTIONS -->
+    <div class="card section-card shadow-sm border-0 p-4 text-center mb-4">
+
+        <h5 class="mb-3">⚡ Timetable Controls</h5>
+
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+
+            <a href="/timetable" class="btn btn-dark action-btn px-4">➕ Create</a>
+
+            <a href="/timetable_view" class="btn btn-secondary action-btn px-4">📊 View</a>
+
+            <a href="/auto_generate" class="btn btn-warning action-btn px-4">⚡ Auto Generate</a>
+
+            <a href="/export_excel" class="btn btn-success action-btn px-4">📥 Export</a>
+
+        </div>
+
+    </div>
+
+    <div class="card section-card shadow-sm border-0 p-4">
+        <h5 class="mb-3">✨ Why this app helps</h5>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <ul class="mb-0">
+                    <li>Auto-generate weekly timetables with teacher and room conflict checks.</li>
+                    <li>Support double lectures for subjects that need extended blocks.</li>
+                    <li>Manage subjects, teachers, rooms, and batches from one dashboard.</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <ul class="mb-0">
+                    <li>Review schedules in a clear weekly view and export them anytime.</li>
+                    <li>Keep room, batch, and teacher assignments aligned with each class.</li>
+                    <li>Adjust and refine your timetable quickly whenever changes happen.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

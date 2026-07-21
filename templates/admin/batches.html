@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h3 class="mb-4">👥 Manage Batches</h3>
+
+<form method="POST" action="/add_batch" class="mb-4">
+    <div class="row">
+        <div class="col-md-5">
+            <input type="text" name="name" class="form-control" placeholder="Batch Name (e.g., BCA-1A)" required>
+        </div>
+
+        <div class="col-md-5">
+            <input type="number" name="strength" class="form-control" placeholder="Student Strength" required>
+        </div>
+
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100">Add Batch</button>
+        </div>
+    </div>
+</form>
+
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Strength</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for batch in batches %}
+        <tr>
+            <td>{{ batch.id }}</td>
+            <td>{{ batch.name }}</td>
+            <td>{{ batch.strength }}</td>
+            <td>
+                <a href="/delete_batch/{{ batch.id }}" class="btn btn-danger btn-sm">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<hr>
+
+<h5>Assign Subjects to Batch</h5>
+
+<form method="POST" action="/assign_batch_subject">
+    <div class="row">
+        <div class="col-md-4">
+            <select name="batch_id" class="form-control">
+                {% for batch in batches %}
+                    <option value="{{ batch.id }}">{{ batch.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <select name="subject_id" class="form-control">
+                {% for subject in subjects %}
+                    <option value="{{ subject.id }}">{{ subject.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label>
+                <input type="checkbox" name="is_double">
+                Double
+            </label>
+        </div>
+
+        <div class="col-md-2">
+            <button class="btn btn-success w-100">Assign</button>
+        </div>
+    </div>
+</form>
+
+{% endblock %}
