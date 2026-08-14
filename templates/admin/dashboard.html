@@ -91,6 +91,30 @@
 
     </div>
 
+    <div class="card section-card shadow-sm border-0 p-4 mb-4">
+        <h5 class="mb-3">👤 User Creation</h5>
+        <form action="/users" method="POST" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Group</label>
+                <select name="group" class="form-control">
+                    <option value="Teacher">Teacher</option>
+                    <option value="Student">Student</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-success w-100">Create User</button>
+            </div>
+        </form>
+    </div>
+
     <!-- MANAGEMENT ACTIONS -->
     <div class="row g-4 mb-4">
 
@@ -138,6 +162,8 @@
             <a href="/auto_generate" class="btn btn-warning action-btn px-4">⚡ Auto Generate</a>
 
             <a href="/export_excel" class="btn btn-success action-btn px-4">📥 Export</a>
+
+            <a href="{{ url_for('manage_users') }}" class="btn btn-primary action-btn px-4">👤 Users</a>
 
         </div>
 

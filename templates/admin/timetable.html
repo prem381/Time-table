@@ -6,10 +6,24 @@
     <h3>📅 Create Timetable</h3>
 
     <div>
-        <!-- ✅ Download Full Timetable -->
         <a href="{{ url_for('export_pdf') }}" class="btn btn-primary">
             ⬇️ Download PDF
         </a>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-4">
+        <label class="form-label">Download by Classroom</label>
+        <select id="classroomSelect" class="form-control">
+            <option value="">-- Select Classroom --</option>
+            {% for room in rooms %}
+            <option value="{{ room.id }}">{{ room.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-outline-secondary w-100" onclick="window.location.href='/export_classroom_pdf?room_id=' + document.getElementById('classroomSelect').value">Download Classroom PDF</button>
     </div>
 </div>
 

@@ -1,4 +1,5 @@
-from flask import Flask, render_template, request, redirect, flash, send_file
+from flask import Flask, render_template, request, redirect, flash, send_file, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 from config import Config
 from extensions import db
 import models
@@ -27,6 +28,58 @@ def _build_pdf_cell(text, base_style):
     return Paragraph(text, style)
 
 
+def get_current_user():
+    if 'user_id' not in session:
+        return None
+    return models.User.query.get(session['user_id'])
+
+
+def ensure_default_admin():
+    if not models.User.query.filter_by(username='admin').first():
+        db.session.add(models.User(
+            username='admin',
+            password_hash=generate_password_hash('admin123'),
+            group='Admin'
+        ))
+        db.session.commit()
+
+
+@app.context_processor
+def inject_user():
+    current_user = get_current_user()
+    return {
+        'current_user': current_user,
+        'is_admin': bool(current_user and current_user.group == 'Admin'),
+        'is_teacher': bool(current_user and current_user.group == 'Teacher'),
+    }
+
+
+@app.before_request
+def protect_routes():
+    public_endpoints = {'home', 'login', 'logout', 'static'}
+    if request.endpoint in public_endpoints or request.path.startswith('/static/'):
+        return None
+
+    if 'user_id' not in session:
+        flash('Please log in to continue.', 'danger')
+        return redirect(url_for('login'))
+
+    user = models.User.query.get(session['user_id'])
+    if not user:
+        session.clear()
+        flash('Session expired. Please log in again.', 'danger')
+        return redirect(url_for('login'))
+
+    allowed_teacher_endpoints = {'home', 'my_timetable', 'export_teacher_pdf', 'logout'}
+    if user.group == 'Teacher' and request.endpoint not in allowed_teacher_endpoints:
+        flash('You do not have permission to access that page.', 'danger')
+        return redirect(url_for('home'))
+
+    if user.group == 'Student' and request.endpoint not in {'home', 'logout'}:
+        flash('You do not have permission to access that page.', 'danger')
+        return redirect(url_for('home'))
+
+
 # ---------------- INIT ----------------
 def create_time_slots():
     from models import TimeSlot
@@ -51,7 +104,149 @@ def create_time_slots():
 # ---------------- HOME ----------------
 @app.route('/')
 def home():
-    return redirect('/dashboard')
+    return render_template('home.html')
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    ensure_default_admin()
+
+    if request.method == 'POST':
+        user = models.User.query.filter_by(username=request.form['username']).first()
+        if user and check_password_hash(user.password_hash, request.form['password']):
+            session['user_id'] = user.id
+            flash('Welcome back!', 'success')
+            if user.group == 'Admin':
+                return redirect(url_for('dashboard'))
+            return redirect(url_for('home'))
+
+        flash('Invalid username or password.', 'danger')
+
+    return render_template('login.html')
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash('You have been logged out.', 'info')
+    return redirect(url_for('login'))
+
+
+@app.route('/users', methods=['GET', 'POST'])
+def manage_users():
+    user = get_current_user()
+    if not user or user.group != 'Admin':
+        flash('Only admins can manage users.', 'danger')
+        return redirect(url_for('home'))
+
+    if request.method == 'POST':
+        group = request.form['group']
+        if group not in {'Teacher', 'Student'}:
+            flash('User group must be Teacher or Student.', 'danger')
+            return redirect(url_for('manage_users'))
+
+        username = request.form['username'].strip()
+        if not username:
+            flash('Username is required.', 'danger')
+            return redirect(url_for('manage_users'))
+
+        if models.User.query.filter_by(username=username).first():
+            flash('That username already exists.', 'danger')
+            return redirect(url_for('manage_users'))
+
+        teacher = None
+        if group == 'Teacher':
+            teacher = models.Teacher(name=username, email=f"{username}@college.edu")
+            db.session.add(teacher)
+            db.session.flush()
+
+        db.session.add(models.User(
+            username=username,
+            password_hash=generate_password_hash(request.form['password']),
+            group=group,
+            teacher_id=teacher.id if teacher else None
+        ))
+        db.session.commit()
+        flash('User created successfully.', 'success')
+        return redirect(url_for('manage_users'))
+
+    return render_template('admin/users.html', users=models.User.query.order_by(models.User.id).all())
+
+
+@app.route('/users/<int:user_id>/edit', methods=['POST'])
+def edit_user(user_id):
+    user = get_current_user()
+    if not user or user.group != 'Admin':
+        flash('Only admins can edit users.', 'danger')
+        return redirect(url_for('home'))
+
+    target = models.User.query.get_or_404(user_id)
+    if target.username == 'admin' and target.id != user.id:
+        flash('The default admin account cannot be edited here.', 'danger')
+        return redirect(url_for('manage_users'))
+
+    username = request.form['username'].strip()
+    if not username:
+        flash('Username is required.', 'danger')
+        return redirect(url_for('manage_users'))
+
+    if models.User.query.filter(models.User.id != target.id, models.User.username == username).first():
+        flash('That username is already in use.', 'danger')
+        return redirect(url_for('manage_users'))
+
+    target.username = username
+    group = request.form['group']
+    if group in {'Teacher', 'Student'}:
+        target.group = group
+
+    password = request.form.get('password', '').strip()
+    if password:
+        target.password_hash = generate_password_hash(password)
+
+    if target.group == 'Teacher' and not target.teacher_id:
+        teacher = models.Teacher(name=target.username, email=f"{target.username}@college.edu")
+        db.session.add(teacher)
+        db.session.flush()
+        target.teacher_id = teacher.id
+
+    db.session.commit()
+    flash('User updated successfully.', 'success')
+    return redirect(url_for('manage_users'))
+
+
+@app.route('/users/<int:user_id>/delete')
+def delete_user(user_id):
+    user = get_current_user()
+    if not user or user.group != 'Admin':
+        flash('Only admins can delete users.', 'danger')
+        return redirect(url_for('home'))
+
+    target = models.User.query.get_or_404(user_id)
+    if target.username == 'admin':
+        flash('The default admin account cannot be deleted.', 'danger')
+        return redirect(url_for('manage_users'))
+
+    db.session.delete(target)
+    db.session.commit()
+    flash('User deleted successfully.', 'success')
+    return redirect(url_for('manage_users'))
+
+
+@app.route('/my_timetable')
+def my_timetable():
+    user = get_current_user()
+    if not user or user.group != 'Teacher':
+        flash('Only teachers can view their timetable.', 'danger')
+        return redirect(url_for('home'))
+
+    teacher_id = user.teacher_id or user.id
+    entries = models.Timetable.query.filter_by(teacher_id=teacher_id).all()
+    return render_template(
+        'my_timetable.html',
+        entries=entries,
+        days=['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        slots=models.TimeSlot.query.order_by(models.TimeSlot.slot_number).all()
+    )
 
 
 # ---------------- DASHBOARD ----------------
@@ -755,6 +950,100 @@ def export_pdf():
         download_name=f"timetable_{batch_name}.pdf",
         mimetype='application/pdf'
     )
+#-------------------------- EXPORT CLASSROOM PDF -------------------------------------
+@app.route('/export_classroom_pdf')
+def export_classroom_pdf():
+    from models import Timetable, TimeSlot, Room
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import landscape, A4
+    from reportlab.lib.styles import getSampleStyleSheet
+    import io
+
+    room_id = request.args.get('room_id')
+    if not room_id:
+        return "Room ID required", 400
+
+    room = Room.query.get(room_id)
+    if room is None:
+        return "Room not found", 404
+
+    entries = Timetable.query.filter_by(room_id=room_id).all()
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=landscape(A4),
+        leftMargin=10,
+        rightMargin=10,
+        topMargin=8,
+        bottomMargin=8,
+    )
+
+    styles = getSampleStyleSheet()
+    title_style = styles["Title"]
+    title_style.fontSize = 12
+    title_style.leading = 14
+
+    cell_style = styles["Normal"]
+    cell_style.fontSize = 7
+    cell_style.leading = 8
+
+    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+    slots = TimeSlot.query.order_by(TimeSlot.slot_number).all()
+    elements = []
+    page_width, page_height = landscape(A4)
+    available_width = page_width - 20 - 20
+    available_height = page_height - 24 - 24
+    day_width = (available_width - 95) / len(days)
+
+    elements.append(Paragraph(f"Classroom Timetable - {room.name}", title_style))
+    elements.append(Spacer(1, 6))
+
+    data = [["Time"] + days]
+
+    for slot in slots:
+        row = [Paragraph(f"{slot.start_time} - {slot.end_time}", cell_style)]
+        for day in days:
+            entry = next((e for e in entries if e.day == day and e.timeslot_id == slot.id), None)
+            if entry:
+                text = _build_pdf_cell(
+                    f"{entry.subject.name}<br/>{entry.batch.name}<br/>{entry.teacher.name}",
+                    cell_style
+                )
+            else:
+                text = _build_pdf_cell("", cell_style)
+            row.append(text)
+        data.append(row)
+
+    row_height = max(28, int((available_height - 30) / len(data)))
+    table = Table(
+        data,
+        colWidths=[95] + [day_width] * len(days),
+        rowHeights=[row_height] * len(data),
+        repeatRows=1
+    )
+
+    table.setStyle(TableStyle([
+        ('GRID', (0, 0), (-1, -1), 1, colors.black),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+    ]))
+
+    elements.append(table)
+    doc.build(elements)
+    buffer.seek(0)
+
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name=f"{room.name}_timetable.pdf",
+        mimetype='application/pdf'
+    )
+
+
 #-------------------------- EXPORT TEACHER PDF (New) -------------------------------------
 @app.route('/export_teacher_pdf')
 def export_teacher_pdf():
@@ -766,15 +1055,19 @@ def export_teacher_pdf():
     import io
 
     teacher_id = request.args.get('teacher_id')
+    current_user = get_current_user()
 
     if not teacher_id:
-        return "Teacher ID required", 400
+        if current_user and current_user.group == 'Teacher':
+            teacher_id = str(current_user.teacher_id or current_user.id)
+        else:
+            return "Teacher ID required", 400
 
-    teacher = Teacher.query.get(teacher_id)
+    teacher = Teacher.query.get(int(teacher_id))
     if teacher is None:
         return "Teacher not found", 404
 
-    entries = Timetable.query.filter_by(teacher_id=teacher_id).all()
+    entries = Timetable.query.filter_by(teacher_id=int(teacher_id)).all()
 
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -862,9 +1155,11 @@ def export_teacher_pdf():
 
 
 # ---------------- MAIN ----------------
-if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-        create_time_slots()
+with app.app_context():
+    db.create_all()
+    create_time_slots()
+    ensure_default_admin()
 
+
+if __name__ == '__main__':
     app.run(host='0.0.0.0', port=3500, debug=True)

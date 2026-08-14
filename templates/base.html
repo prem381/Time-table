@@ -119,13 +119,20 @@
         📅 Timetable System
     </span>
     <div class="nav-btns d-flex flex-wrap">
+        {% if is_admin %}
         <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-sm">
             <i class="bi bi-speedometer2"></i> Dashboard
         </a>
-
+        {% endif %}
+        {% if is_teacher %}
+        <a href="{{ url_for('my_timetable') }}" class="btn btn-light btn-sm">
+            <i class="bi bi-calendar3"></i> My Timetable
+        </a>
+        {% endif %}
     </div>
 
     <div class="nav-btns d-flex flex-wrap">
+        {% if is_admin %}
         <a href="/timetable_view" class="btn btn-info btn-sm">
             <i class="bi bi-table"></i> View
         </a>
@@ -149,6 +156,16 @@
         <a href="/timetable" class="btn btn-warning btn-sm">
             <i class="bi bi-calendar-check"></i> Manage
         </a>
+        {% endif %}
+        {% if current_user %}
+        <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-box-arrow-right"></i> Logout
+        </a>
+        {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-box-arrow-in-right"></i> Login
+        </a>
+        {% endif %}
     </div>
 
 </nav>
